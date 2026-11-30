@@ -24,6 +24,13 @@ export class ProgresoResponseDto {
   por_fecha: ProgresoPorFechaResponseDto[];
 }
 
+// GET /api/deportistas/{id}/progreso/{ejercicio_id} (US-23, CU19): lo que ve el entrenador al armar
+// un plan. RN17: solo la fecha y el peso máximo; sin 1RM, mejor serie, volumen ni récord.
+export class PesoMaximoPorFechaResponseDto {
+  fecha: string; // YYYY-MM-DD
+  peso_maximo: number;
+}
+
 // GET /api/progreso/ejercicios (CU23): los ejercicios que el deportista registró alguna vez
 export class EjercicioConProgresoResponseDto {
   id: number;
