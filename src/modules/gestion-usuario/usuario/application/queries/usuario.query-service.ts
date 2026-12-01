@@ -1,66 +1,52 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, In } from 'typeorm';
-import { Usuario } from '../../domain/entities/usuario.entity';
+import { Inject, Injectable } from '@nestjs/common';
+import { fechaActual } from '../../../../common/helpers/fecha-actual.helper';
+import type { IUsuarioRepository } from '../../domain/interfaces/usuario.repository-interface';
+import { IUsuarioRepositoryToken } from '../../domain/interfaces/usuario.repository-interface';
+import { DeportistaResponseDto } from '../../dto/deportista-response.dto';
 import { UsuarioResponseDto } from '../../dto/usuario-response.dto';
 import { UsuarioMapper } from '../../mappers/usuario.mapper';
-import { DeportistaResponseDto } from '../../dto/deportista-response.dto';
-import { fechaActual } from '../../../../common/helpers/fecha-actual.helper';
-import { Asignacion } from '../../../../planificacion/domain/entities/asignacion.entity';
+import { UsuarioFinder } from '../share/usuario.finder';
 
-// QueryService: consultas de solo lectura, no pasan por el dominio y devuelven DTOs
+// QueryService: consultas de solo lectura que devuelven DTOs. No arma la consulta SQL: se la pide
+// al repositorio por su interfaz (la consulta vive en infraestructura) y convierte con el mapper.
 @Injectable()
 export class UsuarioQueryService {
   constructor(
-    @InjectRepository(Usuario)
-    private readonly repository: Repository<Usuario>,
-      // Solo lectura de una tabla de otro módulo (planificación): permitido en un QueryService, nunca se escribe en ella.
-    @InjectRepository(Asignacion)
-    private readonly asignaciones: Repository<Asignacion>,
+    @Inject(IUsuarioRepositoryToken)
+    private readonly repository: IUsuarioRepository,
+
+    private readonly finder: UsuarioFinder,
   ) {}
 
+  // US-02: perfil del usuario del token (404 si ya no existe)
   async buscarPerfil(id: number): Promise<UsuarioResponseDto> {
-    const usuario = await this.repository.findOne({ 
-      where: { id },
-      relations: { rol: true },
-    });
-
-    if (!usuario) {
-      throw new NotFoundException('Usuario no encontrado.');
-    }
-
-    return UsuarioMapper.aDto(usuario);
+    return UsuarioMapper.aDto(await this.finder.obtenerOrThrow(id));
   }
 
   // US-04: deportistas vinculados al entrenador del token, con su plan vigente hoy
-  async listarDeportistas(entrenadorId: number): Promise<DeportistaResponseDto[]> {
-    const deportistas = await this.repository.find({
-      where: { entrenadorId },
-      order: { nombre: 'ASC' },
-    });
+  async listarDeportistas(
+    entrenadorId: number,
+  ): Promise<DeportistaResponseDto[]> {
+    const deportistas =
+      await this.repository.buscarDeportistasDelEntrenador(entrenadorId);
     if (deportistas.length === 0) return [];
 
-    // RN12: "hoy" lo pone el servidor. RN11: a lo sumo una asignación vigente por deportista.
-    const hoy = fechaActual();
-    const vigentes = await this.asignaciones
-      .createQueryBuilder('a')
-      .innerJoinAndSelect('a.plan', 'p')
-      .where('a.deportista_id IN (:...ids)', { ids: deportistas.map((d) => d.id) })
-      .andWhere('a.vigencia_desde <= :hoy', { hoy })
-      .andWhere('a.vigencia_hasta >= :hoy', { hoy })
-      .getMany();
-
-    const porDeportista = new Map(vigentes.map((a) => [a.deportistaId, a]));
+    // RN12: "hoy" lo pone el servidor. RN11: a lo sumo un plan vigente por deportista.
+    const vigentes = await this.repository.buscarPlanesVigentes(
+      deportistas.map((d) => d.id),
+      fechaActual(),
+    );
+    const porDeportista = new Map(vigentes.map((v) => [v.deportistaId, v]));
 
     return deportistas.map((deportista) => {
-      const a = porDeportista.get(deportista.id);
+      const vigente = porDeportista.get(deportista.id);
       return UsuarioMapper.aDeportistaDto(
         deportista,
-        a
+        vigente
           ? {
-              nombre: a.plan.nombre,
-              vigencia_desde: a.vigencia.desde,
-              vigencia_hasta: a.vigencia.hasta,
+              nombre: vigente.nombre,
+              vigencia_desde: vigente.desde,
+              vigencia_hasta: vigente.hasta,
             }
           : null,
       );

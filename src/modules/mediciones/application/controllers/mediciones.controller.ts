@@ -4,7 +4,7 @@ import { UsuarioActual } from '../../../gestion-usuario/auth/usuario-actual.deco
 import type { UsuarioToken } from '../../../gestion-usuario/auth/usuario-actual.decorator';
 import { RolNombre } from '../../../gestion-usuario/rol/domain/enums/rol-nombre.enum';
 import { RegistrarMedicionDto } from '../../dto/registrar-medicion.dto';
-import { MedicionesQuery } from '../queries/mediciones.query';
+import { BuscarMedicionesDto } from '../../dto/buscar-mediciones.dto';
 import { MedicionesQueryService } from '../queries/mediciones.query-service';
 import { RegistrarMedicionUseCase } from '../use-cases/registrar-medicion.use-case';
 
@@ -33,8 +33,8 @@ export class MedicionesController {
   @Roles(RolNombre.DEPORTISTA, RolNombre.ENTRENADOR)
   listarMediciones(
     @UsuarioActual() usuario: UsuarioToken,
-    @Query() query: MedicionesQuery,
+    @Query() dto: BuscarMedicionesDto,
   ) {
-    return this.queryService.listarMediciones(usuario, query);
+    return this.queryService.listarMediciones(usuario, dto);
   }
 }

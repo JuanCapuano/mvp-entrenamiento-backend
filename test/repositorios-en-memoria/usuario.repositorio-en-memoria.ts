@@ -1,5 +1,8 @@
 import { Usuario } from '../../src/modules/gestion-usuario/usuario/domain/entities/usuario.entity';
-import { IUsuarioRepository } from '../../src/modules/gestion-usuario/usuario/domain/interfaces/usuario.repository-interface';
+import type {
+  IUsuarioRepository,
+  PlanVigenteDeDeportista,
+} from '../../src/modules/gestion-usuario/usuario/domain/interfaces/usuario.repository-interface';
 
 // Reemplaza a UsuarioRepository (TypeORM) en los tests de los use cases: implementa la misma
 // interfaz, pero guarda en un Map en lugar de MySQL.
@@ -29,6 +32,32 @@ export class UsuarioRepositorioEnMemoria implements IUsuarioRepository {
     usuario.id ??= Math.max(0, ...this.usuarios.keys()) + 1;
     this.usuarios.set(usuario.id, copiar(usuario));
     return Promise.resolve(usuario);
+  }
+
+  buscarDeportistasDelEntrenador(entrenadorId: number): Promise<Usuario[]> {
+    return Promise.resolve(
+      [...this.usuarios.values()]
+        .filter((u) => u.entrenadorId === entrenadorId)
+        .sort((a, b) => a.nombre.localeCompare(b.nombre))
+        .map(copiar),
+    );
+  }
+
+  // Los planes vigentes se cargan a mano en los tests que los necesitan
+  readonly planesVigentes: PlanVigenteDeDeportista[] = [];
+
+  buscarPlanesVigentes(
+    deportistaIds: number[],
+    fecha: string,
+  ): Promise<PlanVigenteDeDeportista[]> {
+    return Promise.resolve(
+      this.planesVigentes.filter(
+        (p) =>
+          deportistaIds.includes(p.deportistaId) &&
+          p.desde <= fecha &&
+          fecha <= p.hasta,
+      ),
+    );
   }
 }
 
