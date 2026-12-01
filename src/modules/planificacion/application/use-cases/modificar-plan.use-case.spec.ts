@@ -3,6 +3,7 @@ import { EjercicioRepositoryEnMemoria } from '../../../../../test/repositorios-e
 import { PlanRepositoryEnMemoria } from '../../../../../test/repositorios-en-memoria/plan.repository-en-memoria';
 import { Ejercicio } from '../../../catalogo/domain/entities/ejercicio.entity';
 import { DomainException } from '../../../common/exceptions/domain-exceptions';
+import { PlanFinder } from '../share/plan.finder';
 import { PlanEntrenamientoFactory } from '../../domain/factories/plan-entrenamiento.factory';
 import { Vigencia } from '../../domain/value-objects/vigencia.vo';
 import { CrearPlanDto, DosificacionDto } from '../../dto/crear-plan.dto';
@@ -55,6 +56,7 @@ describe('ModificarPlanUseCase (US-09)', () => {
     useCase = new ModificarPlanUseCase(
       planes,
       new EjercicioRepositoryEnMemoria([1, 2, 3, 4].map(ejercicio)),
+      new PlanFinder(planes),
     );
 
     const fuerza = PlanEntrenamientoFactory.crear(LAURA_ID, {
