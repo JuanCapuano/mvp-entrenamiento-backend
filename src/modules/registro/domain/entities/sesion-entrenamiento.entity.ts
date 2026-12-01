@@ -11,6 +11,9 @@ import { Peso } from '../value-objects/peso.vo';
 import { Repeticiones } from '../value-objects/repeticiones.vo';
 import { RIR } from '../value-objects/rir.vo';
 
+// RN20: series que se pueden registrar en un ejercicio, además de sus series objetivo
+const SERIES_EXTRA_PERMITIDAS = 5;
+
 @Entity('sesion_entrenamiento')
 @Index(
   'uq_sesion_deportista_rutina_fecha',
@@ -60,17 +63,20 @@ export class SesionEntrenamiento {
       fecha: hoy,
       seriesRegistradas: [],
     });
-    sesion.registrarSerie(
+    // La primera serie de la sesión siempre es la número 1: no puede pasar el máximo de RN20
+    sesion.agregarSerie(
       deportistaId,
       hoy,
       ejercicioId,
       peso,
       repeticiones,
       rir,
+      null,
     );
     return sesion;
   }
 
+  // RN20: además de las series objetivo del ejercicio, se pueden registrar hasta 5 más en la sesión
   registrarSerie(
     deportistaId: number,
     hoy: string,
@@ -78,6 +84,27 @@ export class SesionEntrenamiento {
     peso: Peso,
     repeticiones: Repeticiones,
     rir: RIR,
+    seriesObjetivo: number,
+  ): Serie {
+    return this.agregarSerie(
+      deportistaId,
+      hoy,
+      ejercicioId,
+      peso,
+      repeticiones,
+      rir,
+      seriesObjetivo + SERIES_EXTRA_PERMITIDAS,
+    );
+  }
+
+  private agregarSerie(
+    deportistaId: number,
+    hoy: string,
+    ejercicioId: number,
+    peso: Peso,
+    repeticiones: Repeticiones,
+    rir: RIR,
+    maximoSeries: number | null,
   ): Serie {
     if (this.deportistaId !== deportistaId) {
       throw new DomainException(
@@ -97,6 +124,11 @@ export class SesionEntrenamiento {
             : maximo,
         0,
       ) + 1;
+    if (maximoSeries !== null && numero > maximoSeries) {
+      throw new DomainException(
+        `Ya registraste el máximo de series para este ejercicio (${maximoSeries}).`,
+      );
+    }
     const serie = new Serie(ejercicioId, numero, peso, repeticiones, rir);
     this.seriesRegistradas.push(serie);
     return serie;

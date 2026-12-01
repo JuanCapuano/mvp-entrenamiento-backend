@@ -284,6 +284,7 @@ Nota: armar y asignar un plan producen los eventos de Planificación; registrar 
 | RN17 | El deportista consulta solo sus propias sesiones de entrenamiento, sus series y su progreso. El entrenador consulta de sus deportistas vinculados la asistencia (fecha, rutina y cumplimiento), la evolución del peso corporal y, al armar un plan, el peso máximo por sesión en cada ejercicio; no consulta sus series, su 1RM ni sus récords. |
 | RN18 | El vínculo entre un entrenador y un deportista lo crea el entrenador con el email de una cuenta de deportista existente. Un deportista solo puede estar vinculado a un entrenador.  |
 | RN19 | Un deportista registra como máximo una medición corporal por día; el peso corporal y la altura son mayores a 0\. |
+| RN20 | En una sesión de entrenamiento, el deportista registra en cada ejercicio como máximo sus series objetivo más 5 (por ejemplo, con 3 series objetivo, hasta 8 series). Las series de más no suben el cumplimiento, que tiene un máximo de 100 %, pero cuentan para el récord personal. |
 
 ## **Paso 9 — Casos de uso y consultas** {#paso-9-—-casos-de-uso-y-consultas}
 

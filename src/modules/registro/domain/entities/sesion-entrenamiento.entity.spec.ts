@@ -16,31 +16,31 @@ describe('SesionEntrenamiento (RN1, RN2, RN7, RN12)', () => {
     expect(sesion.fecha).toBe(hoy);
     expect(sesion.series).toHaveLength(1);
     expect(sesion.series[0].numeroSerie).toBe(1);
-    expect(sesion.registrarSerie(3, hoy, 1, peso, reps, rir).numeroSerie).toBe(
-      2,
-    );
-    expect(sesion.registrarSerie(3, hoy, 2, peso, reps, rir).numeroSerie).toBe(
-      1,
-    );
-    expect(sesion.registrarSerie(3, hoy, 1, peso, reps, rir).numeroSerie).toBe(
-      3,
-    );
+    expect(
+      sesion.registrarSerie(3, hoy, 1, peso, reps, rir, 3).numeroSerie,
+    ).toBe(2);
+    expect(
+      sesion.registrarSerie(3, hoy, 2, peso, reps, rir, 3).numeroSerie,
+    ).toBe(1);
+    expect(
+      sesion.registrarSerie(3, hoy, 1, peso, reps, rir, 3).numeroSerie,
+    ).toBe(3);
     const copia = [...sesion.series];
     copia.pop();
     expect(sesion.series).toHaveLength(4);
   });
   it('rechaza otro dueño sin modificar la sesión', () => {
     const sesion = crear();
-    expect(() => sesion.registrarSerie(4, hoy, 1, peso, reps, rir)).toThrow(
+    expect(() => sesion.registrarSerie(4, hoy, 1, peso, reps, rir, 3)).toThrow(
       'Solo el dueño de la sesión puede registrar series.',
     );
     expect(sesion.series).toHaveLength(1);
   });
   it.each(['2026-10-22'])('rechaza registrar fuera del día: %s', (fecha) => {
     const sesion = crear();
-    expect(() => sesion.registrarSerie(3, fecha, 1, peso, reps, rir)).toThrow(
-      'Las series se registran siempre con la fecha del día.',
-    );
+    expect(() =>
+      sesion.registrarSerie(3, fecha, 1, peso, reps, rir, 3),
+    ).toThrow('Las series se registran siempre con la fecha del día.');
     expect(sesion.series).toHaveLength(1);
   });
 });

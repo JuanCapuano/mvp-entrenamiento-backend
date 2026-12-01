@@ -8,6 +8,8 @@ export const IPlanRepositoryToken = 'IPlanRepository';
 export interface PlanVigenteParaRegistro {
   readonly id: number;
   contieneEjercicio(rutinaId: number, ejercicioId: number): boolean;
+  // RN20: series objetivo del ejercicio en esa rutina, para el máximo de series de la sesión
+  seriesObjetivo(rutinaId: number, ejercicioId: number): number;
 }
 
 // Contrato mínimo requerido por US-16: lo que la dosificación de un ejercicio le pide al deportista.

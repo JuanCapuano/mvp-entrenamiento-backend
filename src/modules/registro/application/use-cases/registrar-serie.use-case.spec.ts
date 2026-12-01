@@ -34,6 +34,7 @@ describe('RegistrarSerieUseCase US-15', () => {
       hasta: '2026-11-30',
       plan: {
         id: 1,
+        seriesObjetivo: () => 3,
         contieneEjercicio: (rutina, ejercicio) =>
           rutina === 1 && [1, 2].includes(ejercicio),
       },

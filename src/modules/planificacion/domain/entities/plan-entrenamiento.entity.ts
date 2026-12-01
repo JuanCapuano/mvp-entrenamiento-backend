@@ -111,6 +111,16 @@ export class PlanEntrenamiento {
     );
   }
 
+  // RN20: series objetivo del ejercicio en la rutina (también es parte de PlanVigenteParaRegistro).
+  // Registro lo pide después de verificar con contieneEjercicio; si no está, devuelve 0.
+  seriesObjetivo(rutinaId: number, ejercicioId: number): number {
+    return (
+      (this.dosificacionesDeRutina(rutinaId) ?? []).find(
+        (d) => d.ejercicioId === ejercicioId,
+      )?.seriesObjetivo ?? 0
+    );
+  }
+
   // US-16: lo que la rutina le pide al deportista hoy, en orden. null si la rutina no es del plan.
   dosificacionesDeRutina(rutinaId: number): Dosificacion[] | null {
     const rutina = (this.rutinas ?? []).find((r) => r.id === rutinaId);

@@ -23,8 +23,8 @@ function sesionDeHoy() {
     SENTADILLA,
     ...valores(62.5, 8, 2),
   );
-  sesion.registrarSerie(JUAN_ID, HOY, SENTADILLA, ...valores(62.5, 7, 1));
-  sesion.registrarSerie(JUAN_ID, HOY, PESO_MUERTO, ...valores(50, 10, 2));
+  sesion.registrarSerie(JUAN_ID, HOY, SENTADILLA, ...valores(62.5, 7, 1), 3);
+  sesion.registrarSerie(JUAN_ID, HOY, PESO_MUERTO, ...valores(50, 10, 2), 3);
   sesion.series.forEach((serie, indice) =>
     Object.assign(serie, { id: indice + 11 }),
   );

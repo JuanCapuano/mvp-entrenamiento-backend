@@ -80,6 +80,8 @@ export class RegistrarSerieUseCase {
           peso,
           repeticiones,
           rir,
+          // RN20: el máximo de series lo decide la sesión con las series objetivo del plan
+          planVigente.seriesObjetivo(dto.rutina_id, dto.ejercicio_id),
         );
       } else {
         sesion = this.factory.crear(
