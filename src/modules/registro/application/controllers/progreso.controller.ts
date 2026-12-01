@@ -3,7 +3,7 @@ import { Roles } from '../../../gestion-usuario/auth/roles.decorator';
 import { UsuarioActual } from '../../../gestion-usuario/auth/usuario-actual.decorator';
 import type { UsuarioToken } from '../../../gestion-usuario/auth/usuario-actual.decorator';
 import { RolNombre } from '../../../gestion-usuario/rol/domain/enums/rol-nombre.enum';
-import { ProgresoQuery } from '../queries/progreso.query';
+import { BuscarProgresoDto } from '../../dto/buscar-progreso.dto';
 import { ProgresoQueryService } from '../queries/progreso.query-service';
 import { ResumenProgresoQueryService } from '../queries/resumen-progreso-query.service';
 
@@ -20,9 +20,9 @@ export class ProgresoController {
   @Roles(RolNombre.DEPORTISTA)
   buscarProgreso(
     @UsuarioActual() usuario: UsuarioToken,
-    @Query() query: ProgresoQuery,
+    @Query() dto: BuscarProgresoDto,
   ) {
-    return this.queryService.buscarProgreso(usuario.id, query.ejercicio_id);
+    return this.queryService.buscarProgreso(usuario.id, dto.ejercicio_id);
   }
 
   // GET /api/progreso/resumen → 200 { desde, hasta, records, volumen, volumen_anterior, sesiones, series } (esta semana)

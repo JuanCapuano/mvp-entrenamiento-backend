@@ -56,6 +56,45 @@ export class SesionEntrenamientoRepositoryEnMemoria implements ISesionEntrenamie
       .map(copiar);
   }
 
+  async buscarUltimaSesionConEjercicio(
+    deportistaId: number,
+    ejercicioId: number,
+    antesDe: string,
+  ) {
+    const ultima = [...this.sesiones.values()]
+      .filter(
+        (sesion) =>
+          sesion.deportistaId === deportistaId &&
+          sesion.fecha < antesDe &&
+          sesion.series.some((serie) => serie.ejercicioId === ejercicioId),
+      )
+      .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id)[0];
+    return ultima ? copiar(ultima) : null;
+  }
+
+  async buscarHistorialDelEjercicio(deportistaId: number, ejercicioId: number) {
+    return [...this.sesiones.values()]
+      .filter((sesion) => sesion.deportistaId === deportistaId)
+      .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id)
+      .flatMap((sesion) => {
+        const copia = copiar(sesion);
+        return copia.series
+          .filter((serie) => serie.ejercicioId === ejercicioId)
+          .sort((a, b) => a.numeroSerie - b.numeroSerie)
+          .map((serie) => Object.assign(serie, { sesion: copia }));
+      });
+  }
+
+  async buscarEjerciciosRegistrados(deportistaId: number) {
+    return [
+      ...new Set(
+        [...this.sesiones.values()]
+          .filter((sesion) => sesion.deportistaId === deportistaId)
+          .flatMap((sesion) => sesion.series.map((serie) => serie.ejercicioId)),
+      ),
+    ];
+  }
+
   async guardar(sesion: SesionEntrenamiento) {
     const existente = [...this.sesiones.values()].find(
       (otra) =>

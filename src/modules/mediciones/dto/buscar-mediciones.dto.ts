@@ -3,9 +3,10 @@ import { IsInt, IsOptional, Matches, Min } from 'class-validator';
 
 const FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
 
-// QueryObject: filtros de GET /api/mediciones, todos opcionales
-// (?deportista_id=3&desde=2026-10-01&hasta=2026-10-31)
-export class MedicionesQuery {
+// Entrada de GET /api/mediciones?deportista_id&desde&hasta (US-21): los filtros tal como llegan
+// por la URL, todos opcionales. Solo valida el formato. BuscarMedicionesQueryFactory lo traduce
+// a BuscarMedicionesQuery una vez que el QueryService decidió de quién son las mediciones (RN17).
+export class BuscarMedicionesDto {
   // Solo lo manda el entrenador, para ver a un deportista vinculado
   @IsOptional()
   @Type(() => Number)
