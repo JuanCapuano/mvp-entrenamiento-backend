@@ -19,8 +19,8 @@ for (const l of fs.readFileSync(path.join(RAIZ, '.env'), 'utf8').split(/\r?\n/))
 }
 const mysql = require(path.join(RAIZ, 'node_modules/mysql2/promise'));
 
-const ENTRENADOR_EMAIL = 'entrenador1@gmail.com';
-const DEPORTISTA_EMAIL = 'deportista1@gmail.com';
+const ENTRENADOR_EMAIL = 'laura@gym.com';
+const DEPORTISTA_EMAIL = 'juan@gym.com';
 const HOY = '2026-11-26'; // el día que se corrió la simulación; hoy queda vacío para registrar a mano
 const ALTURA = 1.76;
 
