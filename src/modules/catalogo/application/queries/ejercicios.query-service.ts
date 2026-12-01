@@ -1,43 +1,24 @@
-import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { Ejercicio } from '../../domain/entities/ejercicio.entity';
+import { Inject, Injectable } from '@nestjs/common';
+import type { IEjercicioRepository } from '../../domain/interfaces/ejercicio.repository-interface';
+import { IEjercicioRepositoryToken } from '../../domain/interfaces/ejercicio.repository-interface';
 import { EjercicioResponseDto } from '../../dto/ejercicio-response.dto';
 import { EjercicioMapper } from '../../mappers/ejercicio.mapper';
-import { EjerciciosQuery } from './ejercicios.query';
+import { BuscarEjerciciosQuery } from './buscar-ejercicios.query';
 
-// QueryService: consultas de solo lectura, no pasan por el dominio y devuelven DTOs
+// QueryService: consultas de solo lectura que devuelven DTOs. No arma la consulta SQL: se la pide
+// al repositorio por su interfaz (la consulta vive en infraestructura) y convierte con el mapper.
 @Injectable()
 export class EjerciciosQueryService {
   constructor(
-    @InjectRepository(Ejercicio)
-    private readonly repository: Repository<Ejercicio>,
+    @Inject(IEjercicioRepositoryToken)
+    private readonly repository: IEjercicioRepository,
   ) {}
 
+  // US-05 (CU2): catálogo, filtrado por grupo muscular y/o subgrupo
   async listarEjercicios(
-    query: EjerciciosQuery,
+    query: BuscarEjerciciosQuery,
   ): Promise<EjercicioResponseDto[]> {
-    const qb = this.repository.createQueryBuilder('ejercicio'); //createQueryBuilder('ejercicio') crea un query builder para la entidad Ejercicio
-
-    if (query.grupo_muscular) {
-      //if (query.grupo_muscular) verifica si el parámetro grupo_muscular está presente en la consulta. Si es así, se agrega una condición al query builder para filtrar los ejercicios por el grupo muscular especificado.
-      qb.andWhere('ejercicio.grupoMuscular = :grupoMuscular', {
-        grupoMuscular: query.grupo_muscular,
-      });
-    }
-    if (query.subgrupo) {
-      qb.andWhere('ejercicio.subgrupo = :subgrupo', {
-        subgrupo: query.subgrupo,
-      });
-    }
-    //si los parámetros no están presentes, se omiten las condiciones y se devuelven todos los ejercicios sin filtrar pero si ordenados.
-
-    const ejercicios = await qb
-      .orderBy('ejercicio.grupoMuscular', 'ASC') //ordena los ejercicios primero por grupo muscular, luego por subgrupo y luego por nombre, todo en orden ascendente.
-      .addOrderBy('ejercicio.subgrupo', 'ASC')
-      .addOrderBy('ejercicio.nombre', 'ASC')
-      .getMany(); //getMany() ejecuta la consulta y devuelve un array de entidades Ejercicio que cumplen con los criterios de búsqueda y ordenamiento especificados.
-
-    return ejercicios.map((ejercicio) => EjercicioMapper.aDto(ejercicio)); //mapper convierte cada entidad Ejercicio en un DTO EjercicioResponseDto
+    const ejercicios = await this.repository.buscarEjercicios(query);
+    return ejercicios.map((ejercicio) => EjercicioMapper.aDto(ejercicio));
   }
 }

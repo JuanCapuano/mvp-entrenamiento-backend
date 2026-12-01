@@ -27,6 +27,18 @@ export interface IPlanRepository {
 
   guardar(plan: PlanEntrenamiento): Promise<PlanEntrenamiento>;
 
+  // --- Lo que usa PlanesQueryService para mostrar ---
+
+  // CU16: planes del entrenador, con sus rutinas, del más viejo al más nuevo
+  buscarPlanesDelEntrenador(entrenadorId: number): Promise<PlanEntrenamiento[]>;
+
+  // US-13: el plan vigente del deportista en esa fecha, con rutinas y dosificaciones en orden y
+  // solo la asignación vigente (asignaciones[0]); null si no tiene
+  buscarPlanVigenteConAsignacion(
+    deportistaId: number,
+    fecha: string,
+  ): Promise<PlanEntrenamiento | null>;
+
   // --- Lo que usa el módulo registro (ver la tabla "Comunicación entre módulos" del CLAUDE.md) ---
 
   // US-15 (RN3): plan vigente del deportista en esa fecha; null si no tiene.
