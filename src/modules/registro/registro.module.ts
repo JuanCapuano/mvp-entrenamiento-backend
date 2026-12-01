@@ -23,6 +23,7 @@ import { CalculadoraResumen } from './domain/services/calculadora-resumen.servic
 import { ProgresoQueryService } from './application/queries/progreso.query-service';
 import { ResumenProgresoQueryService } from './application/queries/resumen-progreso-query.service';
 import { ProgresoController } from './application/controllers/progreso.controller';
+import { ProgresoDeportistaController } from './application/controllers/progreso-deportista.controller';
 
 @Module({})
 export class RegistroModule {
@@ -37,7 +38,12 @@ export class RegistroModule {
         TypeOrmModule.forFeature([SesionEntrenamiento, Serie]),
         ...imports,
       ],
-      controllers: [SeriesController, SesionesController, ProgresoController],
+      controllers: [
+        SeriesController,
+        SesionesController,
+        ProgresoController,
+        ProgresoDeportistaController,
+      ],
       providers: [
         {
           provide: ISesionEntrenamientoRepositoryToken,
