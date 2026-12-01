@@ -31,36 +31,6 @@ export class PlanRepository implements IPlanRepository {
     return this.asignaciones.find({ where: { deportistaId } });
   }
 
-  buscarPlanesDelEntrenador(
-    entrenadorId: number,
-  ): Promise<PlanEntrenamiento[]> {
-    return this.repository.find({
-      where: { entrenadorId },
-      relations: { rutinas: true },
-      order: { id: 'ASC', rutinas: { id: 'ASC' } },
-    });
-  }
-
-  // El filtro sobre asignaciones también recorta la relación: solo viene la asignación vigente
-  buscarPlanVigenteConAsignacion(
-    deportistaId: number,
-    fecha: string,
-  ): Promise<PlanEntrenamiento | null> {
-    return this.repository.findOne({
-      where: {
-        asignaciones: {
-          deportistaId,
-          vigencia: {
-            desde: LessThanOrEqual(fecha),
-            hasta: MoreThanOrEqual(fecha),
-          },
-        },
-      },
-      relations: { asignaciones: true, rutinas: { dosificaciones: true } },
-      order: { rutinas: { orden: 'ASC', dosificaciones: { orden: 'ASC' } } },
-    });
-  }
-
   // Las rutinas y dosificaciones se guardan con el plan (cascade), en una sola operación
   guardar(plan: PlanEntrenamiento): Promise<PlanEntrenamiento> {
     return this.repository.save(plan);

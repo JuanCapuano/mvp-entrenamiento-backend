@@ -10,12 +10,12 @@ import { Roles } from '../../../gestion-usuario/auth/roles.decorator';
 import { UsuarioActual } from '../../../gestion-usuario/auth/usuario-actual.decorator';
 import type { UsuarioToken } from '../../../gestion-usuario/auth/usuario-actual.decorator';
 import { RolNombre } from '../../../gestion-usuario/rol/domain/enums/rol-nombre.enum';
+import { SesionDeHoyQuery } from '../queries/sesion-de-hoy.query';
 import { SesionesQueryService } from '../queries/sesiones-query.service';
-import { SesionDeHoyDto } from '../../dto/sesion-de-hoy.dto';
+import { SesionesQuery } from '../queries/sesiones.query';
+import { Rol } from '../../../gestion-usuario/rol/domain/entities/rol.entity';
 import { BuscarSesionesDto } from '../../dto/buscar-sesiones.dto';
-import { BuscarAsistenciaDto } from '../../dto/buscar-asistencia.dto';
 import { BuscarSesionesQueryFactory } from '../factories/buscar-sesiones.query-factory';
-import { BuscarAsistenciaQueryFactory } from '../factories/buscar-asistencia.query-factory';
 
 // Consultas del registro de entrenamiento (Paso 11). Sin lógica: el controlador solo delega.
 // Las rutas no comparten prefijo, así que cada una declara la suya completa.
@@ -39,9 +39,9 @@ export class SesionesController {
   @Roles(RolNombre.DEPORTISTA)
   buscarSesionDeHoy(
     @UsuarioActual() usuario: UsuarioToken,
-    @Query() dto: SesionDeHoyDto,
+    @Query() query: SesionDeHoyQuery,
   ) {
-    return this.queryService.buscarSesionDeHoy(usuario.id, dto.rutina_id);
+    return this.queryService.buscarSesionDeHoy(usuario.id, query.rutina_id);
   }
 
   // GET /api/ejercicios/{id}/ultimas-series → 200 { fecha, series: [{ numero, peso, repeticiones, rir }] }
@@ -79,9 +79,8 @@ export class SesionesController {
       }),
     )
     deportistaId: number,
-    @Query() dto: BuscarAsistenciaDto,
+    @Query() query: SesionesQuery,
   ) {
-    const query = BuscarAsistenciaQueryFactory.crear(deportistaId, dto);
-    return this.queryService.buscarAsistencia(usuario.id, query);
+    return this.queryService.buscarAsistencia(usuario.id, deportistaId, query);
   }
 }

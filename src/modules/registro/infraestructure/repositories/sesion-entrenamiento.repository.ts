@@ -74,58 +74,6 @@ export class SesionEntrenamientoRepository implements ISesionEntrenamientoReposi
       .getMany();
   }
 
-  // US-14: primero ubica cuál es esa sesión y después la carga entera, con todas sus series
-  async buscarUltimaSesionConEjercicio(
-    deportistaId: number,
-    ejercicioId: number,
-    antesDe: string,
-  ): Promise<SesionEntrenamiento | null> {
-    const ultima = await this.sesiones
-      .createQueryBuilder('sesion')
-      .innerJoin('sesion.seriesRegistradas', 'serie')
-      .where('sesion.deportistaId = :deportistaId', { deportistaId })
-      .andWhere('serie.ejercicioId = :ejercicioId', { ejercicioId })
-      .andWhere('sesion.fecha < :antesDe', { antesDe })
-      .orderBy('sesion.fecha', 'DESC')
-      .addOrderBy('sesion.id', 'DESC')
-      .limit(1)
-      .getOne();
-    if (!ultima) return null;
-
-    return this.sesiones
-      .createQueryBuilder('sesion')
-      .leftJoinAndSelect('sesion.seriesRegistradas', 'serie')
-      .where('sesion.id = :id', { id: ultima.id })
-      .getOne();
-  }
-
-  buscarHistorialDelEjercicio(
-    deportistaId: number,
-    ejercicioId: number,
-  ): Promise<Serie[]> {
-    return this.series
-      .createQueryBuilder('serie')
-      .innerJoinAndSelect('serie.sesion', 'sesion')
-      .where('sesion.deportistaId = :deportistaId', { deportistaId })
-      .andWhere('serie.ejercicioId = :ejercicioId', { ejercicioId })
-      .orderBy('sesion.fecha', 'ASC')
-      .addOrderBy('sesion.id', 'ASC')
-      .addOrderBy('serie.numeroSerie', 'ASC')
-      .getMany();
-  }
-
-  async buscarEjerciciosRegistrados(deportistaId: number): Promise<number[]> {
-    const filas = await this.series
-      .createQueryBuilder('serie')
-      .innerJoin('serie.sesion', 'sesion')
-      .select('serie.ejercicioId', 'ejercicioId')
-      .where('sesion.deportistaId = :deportistaId', { deportistaId })
-      .distinct(true)
-      .getRawMany<{ ejercicioId: number | string }>();
-
-    return filas.map((fila) => Number(fila.ejercicioId));
-  }
-
   async guardar(sesion: SesionEntrenamiento): Promise<SesionEntrenamiento> {
     try {
       // save + cascade usa una transacción para la raíz y todas sus series.

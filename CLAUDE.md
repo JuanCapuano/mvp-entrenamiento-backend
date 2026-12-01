@@ -22,13 +22,11 @@ Las dependencias apuntan siempre hacia `domain/`. El dominio no importa nada de 
 |---|---|---|
 | `application/controllers/` | Endpoints REST. **Sin lógica**: recibe el DTO y el usuario, llama al use case o QueryService, devuelve. | No |
 | `application/use-cases/` | Un use case por comando (clase con un solo método `execute`). Busca → llama a la entidad → guarda → publica el evento. | Solo a través de la **interfaz** del repositorio |
-| `application/queries/` | `Query` (criterios de búsqueda, clase simple sin validaciones) y `QueryService` (solo lectura: pide los datos al repositorio por su interfaz y devuelve DTOs con el mapper). | Solo a través de la **interfaz** del repositorio |
-| `application/factories/` | `QueryFactory`: traduce el DTO de la URL (snake_case) al `Query` del módulo y le suma lo que sale del token o de la ruta. | No |
-| `application/share/` | `Finder`: "buscar o 404 / 403" en un solo lugar, compartido por use cases y QueryServices (ejemplo: `PlanFinder`). | Solo a través de la **interfaz** del repositorio |
+| `application/queries/` | `QueryObject` (filtros de la URL, validados con class-validator) y `QueryService` (solo lectura, devuelve DTOs). | Sí, con `@InjectRepository` de TypeORM directo |
 | `domain/` | Entidades con su lógica, value objects, enums, factories, services de dominio, interfaz del repositorio, eventos, excepciones de dominio. | **Nunca** |
-| `infraestructure/repositories/` | Implementa la interfaz del repositorio con TypeORM: acá van **todas** las consultas SQL / QueryBuilder, también las de las consultas para mostrar. Sin reglas de negocio. | Sí |
+| `infraestructure/repositories/` | Implementa la interfaz del repositorio con TypeORM. Sin reglas de negocio. | Sí |
 | `infraestructure/seed/` | Datos precargados (ejemplo: `ejercicios.seed.ts`, `roles.seed.ts`). | Sí |
-| `dto/` | Entrada (con class-validator, también los filtros de la URL de las consultas) y salida de la API. | — |
+| `dto/` | Entrada (con class-validator) y salida de la API. | — |
 | `mappers/` | Entidad → DTO de respuesta, con método estático `aDto`. | — |
 
 - **Comando** (cambia algo) → use case. **Consulta** (listar, ver, filtrar, calcular para mostrar) → QueryService. Nunca al revés.
@@ -82,18 +80,7 @@ constructor(
 Reglas:
 - El use case **nunca** usa `Repository<T>` de TypeORM ni la clase concreta `PlanRepository`: solo la interfaz, inyectada por el token.
 - Métodos en español y con verbo: `buscarPorId`, `buscarDelDia`, `guardar`, `existe`. Devuelven entidades de dominio (o `null`), nunca DTOs.
-- La interfaz tiene lo que usan los use cases **y** las lecturas que necesitan los QueryServices (ejemplo: `buscarSesiones(query)`, `buscarEjercicios(query)`). El QueryService nunca usa `Repository<T>` de TypeORM: arma el `Query`, llama al repositorio y convierte con el mapper.
-
-### Cómo se arma una consulta (según el ejemplo del profesor)
-
-```
-GET con filtros → controller → QueryFactory.crear(usuario, dto) → Query → QueryService → repositorio (SQL) → entidades → mapper → DTO de respuesta
-```
-
-- `dto/buscar-x.dto.ts`: los filtros tal como llegan por la URL, validados (`BuscarSesionesDto`).
-- `application/factories/buscar-x.query-factory.ts`: `BuscarSesionesQueryFactory.crear(deportistaId, dto)`.
-- `application/queries/buscar-x.query.ts`: `BuscarSesionesQuery`, lo que entiende el repositorio.
-- `domain/interfaces/...`: el método de lectura (`buscarSesiones(query)`); `infraestructure/repositories/...`: la consulta con TypeORM.
+- La interfaz tiene **solo lo que usan los use cases**. Lo que se necesita para mostrar va en el QueryService.
 
 ## Comunicación entre módulos
 
@@ -107,7 +94,7 @@ Un módulo usa a otro **solo a través de la interfaz de repositorio que el otro
 
 Si necesitás un método nuevo en la interfaz de otro módulo, **pedíselo al dueño** o agregalo vos en un PR chico y separado. No lo resuelvas con un join en tu use case.
 
-Para mostrar datos de otro módulo (el nombre de un ejercicio, el nombre del entrenador, si un deportista está vinculado), el QueryService también usa la interfaz que exporta ese módulo (`IEjercicioRepositoryToken`, `IUsuarioRepositoryToken`, `IPlanRepositoryToken`). Única excepción, para evitar un ciclo entre módulos: el plan vigente de la lista de deportistas (US-04) lo lee `UsuarioRepository` en infraestructura, porque planificación ya depende de usuario.
+Excepción: un **QueryService** puede hacer joins de solo lectura con tablas de otros módulos (ejemplo: la asistencia muestra el nombre de la rutina). Nunca escribe en ellas.
 
 ## DDD: cómo escribir el dominio
 
@@ -210,7 +197,7 @@ export class RegistrarSerieUseCase {
 
 ```
 src/modules/<modulo>/
-├── application/{controllers,use-cases,queries,factories,share}/
+├── application/{controllers,use-cases,queries}/
 ├── domain/{entities,value-objects,enums,interfaces,services,factories,events}/
 ├── infraestructure/{repositories,seed}/
 ├── dto/
@@ -228,9 +215,7 @@ Archivos en `kebab-case` con sufijo; clases en `PascalCase`. Entidades en singul
 |---|---|---|
 | `.controller.ts` | `application/controllers/` | `series.controller.ts` |
 | `.use-case.ts` | `application/use-cases/` | `registrar-serie.use-case.ts` → `RegistrarSerieUseCase` |
-| `.query.ts` | `application/queries/` | `buscar-sesiones.query.ts` → `BuscarSesionesQuery` |
-| `.query-factory.ts` | `application/factories/` | `buscar-sesiones.query-factory.ts` → `BuscarSesionesQueryFactory` |
-| `.finder.ts` | `application/share/` | `plan.finder.ts` → `PlanFinder` |
+| `.query.ts` | `application/queries/` | `sesiones.query.ts` → `SesionesQuery` |
 | `.query-service.ts` | `application/queries/` | `sesiones.query-service.ts` → `SesionesQueryService` |
 | `.entity.ts` | `domain/entities/` | `sesion-entrenamiento.entity.ts` |
 | `.vo.ts` | `domain/value-objects/` | `peso.vo.ts` |

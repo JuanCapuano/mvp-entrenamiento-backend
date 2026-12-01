@@ -46,8 +46,6 @@ import { EventosModule } from './modules/common/eventos/eventos.module';
       PlanificacionModule,
       EventosModule,
       CatalogoModule,
-      // Y el vínculo entrenador–deportista (asistencia, progreso del deportista)
-      UsuarioModule,
     ]),
   ],
 })

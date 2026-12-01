@@ -1,6 +1,5 @@
 import { MedicionCorporal } from '../../src/modules/mediciones/domain/entities/medicion-corporal.entity';
 import { IMedicionRepository } from '../../src/modules/mediciones/domain/interfaces/medicion.repository-interface';
-import type { BuscarMedicionesQuery } from '../../src/modules/mediciones/application/queries/buscar-mediciones.query';
 
 // Misma interfaz que el repositorio real, para probar los use cases sin base.
 // Guarda y devuelve copias, igual que la base: un cambio en la entidad solo queda guardado
@@ -36,24 +35,6 @@ export class MedicionRepositoryEnMemoria implements IMedicionRepository {
     medicion.id ??= this.siguienteId++;
     this.guardadas.set(medicion.id, copiar(medicion));
     return Promise.resolve(medicion);
-  }
-
-  buscarMediciones({
-    deportistaId,
-    desde,
-    hasta,
-  }: BuscarMedicionesQuery): Promise<MedicionCorporal[]> {
-    return Promise.resolve(
-      [...this.guardadas.values()]
-        .filter(
-          (m) =>
-            m.deportistaId === deportistaId &&
-            (!desde || m.fecha >= desde) &&
-            (!hasta || m.fecha <= hasta),
-        )
-        .sort((a, b) => a.fecha.localeCompare(b.fecha))
-        .map(copiar),
-    );
   }
 }
 
