@@ -25,6 +25,8 @@ export class Rutina {
   @ManyToOne(() => PlanEntrenamiento, (plan) => plan.rutinas, {
     nullable: false,
     onDelete: 'CASCADE',
+    // US-09: si el plan se modifica, las rutinas que ya no están se borran
+    orphanedRowAction: 'delete',
   })
   @JoinColumn({ name: 'plan_id' })
   plan: PlanEntrenamiento;
