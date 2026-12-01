@@ -17,6 +17,7 @@ import { PlanesQueryService } from '../queries/planes.query-service';
 import { AsignarPlanUseCase } from '../use-cases/asignar-plan.use-case';
 import { CrearPlanUseCase } from '../use-cases/crear-plan.use-case';
 import { ModificarPlanUseCase } from '../use-cases/modificar-plan.use-case';
+import { DuplicarPlanUseCase } from '../use-cases/duplicar-plan.use-case';
 
 // Rutas según el contrato (Paso 11): /api/planes. Sin lógica: el controlador solo delega.
 @Controller('planes')
@@ -26,12 +27,22 @@ export class PlanesController {
     private readonly crearPlanUseCase: CrearPlanUseCase,
     private readonly asignarPlanUseCase: AsignarPlanUseCase,
     private readonly modificarPlanUseCase: ModificarPlanUseCase,
+    private readonly duplicarPlanUseCase: DuplicarPlanUseCase,
     private readonly queryService: PlanesQueryService,
   ) {}
 
   @Post()
   crearPlan(@Body() dto: CrearPlanDto, @UsuarioActual() usuario: UsuarioToken) {
     return this.crearPlanUseCase.execute(usuario.id, dto);
+  }
+
+  // US-10: duplicar un plan (aunque ya esté en uso) → 201 { id } del plan nuevo
+  @Post(':id/duplicado')
+  duplicarPlan(
+    @Param('id', ParseIntPipe) id: number,
+    @UsuarioActual() usuario: UsuarioToken,
+  ) {
+    return this.duplicarPlanUseCase.execute(usuario.id, id);
   }
 
   // US-09: modificar un plan que nadie empezó. Mismo cuerpo que POST /api/planes → 200 { id }
