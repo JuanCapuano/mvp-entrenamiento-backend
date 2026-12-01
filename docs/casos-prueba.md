@@ -1,6 +1,6 @@
 # Casos de prueba - MVP Entrenamiento (Grupo 7)
 
-Ejecución: 27/11/2026 con `yarn test:cov:all`. La suite tiene 66 tests y pasaron todos. Acá se documentan 64 casos; los otros 2 son los pasos previos del e2e (crear las cuentas, y vincular y asignar el plan).
+Ejecución: 01/12/2026 con `yarn test:cov:all`. La suite tiene 123 tests y pasaron todos. Acá se documentan 76 casos; los demás son los pasos previos del e2e (crear las cuentas, y vincular y asignar el plan) y variantes de los mismos casos probadas en otra capa (dominio, use case o API).
 
 Datos del Paso 10: Juan y Sofía son deportistas, Laura y Martín son entrenadores. "Hoy" es el 21/10/2026, salvo en los casos de API, donde es la fecha del servidor.
 
@@ -302,6 +302,54 @@ Datos del Paso 10: Juan y Sofía son deportistas, Laura y Martín son entrenador
 
 ---
 
+## 15. Un plan solo lo puede modificar el entrenador que lo armó, solo si ningún deportista empezó su vigencia, y con las mismas reglas que al crearlo (RN13, RN15, E10)
+
+| ID del Caso de Prueba | Entrada | Valor Esperado | Salida |
+|---|---|---|---|
+| TC15-01 | "Fuerza 2", "Pausa de 3 minutos" y la rutina "Piernas", en "Fuerza" sin deportistas asignados | El sistema modifica el plan sin mostrar errores | El plan queda como "Fuerza 2", con las indicaciones y la rutina nuevas |
+| TC15-02 | "Fuerza 2", con Juan asignado del 01/11 al 30/11 | El sistema modifica el plan sin mostrar errores | El plan queda modificado, y Juan sigue asignado |
+| TC15-03 | "Fuerza 2", con Juan asignado desde el 01/10 | El sistema muestra un error "El plan ya empezó; no se puede modificar." | El plan sigue como "Fuerza", con sus 2 rutinas |
+| TC15-04 | PUT /api/planes/{id} "Fuerza 2", con Juan asignado desde hoy | El sistema muestra un error "El plan ya empezó; no se puede modificar." | 422, el plan sigue como "Fuerza", con sus 2 rutinas |
+| TC15-05 | PUT /api/planes/{id} con el token de Martín, en "Fuerza" (de Laura) | El sistema muestra un error "El plan no es tuyo." | 403, el plan sigue como "Fuerza" |
+| TC15-06 | Plan "999" | El sistema muestra un error "El plan no existe." | 404, no se modifica nada |
+| TC15-07 | El mismo ejercicio dos veces en "Piernas" | El sistema muestra un error "El ejercicio no puede repetirse dentro de la rutina." | El plan sigue como "Fuerza" |
+
+**Resultados**
+
+| ID del Caso de Prueba | Resultado Actual | Resultado Esperado | Estado del Caso de Prueba |
+|---|---|---|---|
+| TC15-01 | El plan queda como "Fuerza 2", con las indicaciones y la rutina nuevas | El plan queda como "Fuerza 2", con las indicaciones y la rutina nuevas | Aprobado |
+| TC15-02 | El plan queda modificado, y Juan sigue asignado | El plan queda modificado, y Juan sigue asignado | Aprobado |
+| TC15-03 | El sistema muestra el error "El plan ya empezó; no se puede modificar." | El plan sigue como "Fuerza", con sus 2 rutinas | Aprobado |
+| TC15-04 | El sistema muestra el error "El plan ya empezó; no se puede modificar." | 422, el plan sigue como "Fuerza", con sus 2 rutinas | Aprobado |
+| TC15-05 | El sistema muestra el error "El plan no es tuyo." | 403, el plan sigue como "Fuerza" | Aprobado |
+| TC15-06 | El sistema muestra el error "El plan no existe." | 404, no se modifica nada | Aprobado |
+| TC15-07 | El sistema muestra el error "El ejercicio no puede repetirse dentro de la rutina." | El plan sigue como "Fuerza" | Aprobado |
+
+---
+
+## 16. Duplicar un plan crea una copia del mismo entrenador, con las mismas rutinas y sin deportistas; el plan original no cambia (E15)
+
+| ID del Caso de Prueba | Entrada | Valor Esperado | Salida |
+|---|---|---|---|
+| TC16-01 | "Fuerza" con "Piernas" y "Torso", y "Pausa de 2 minutos" | El sistema arma una copia con el mismo contenido | La copia tiene las mismas rutinas, ejercicios, dosificación e indicaciones |
+| TC16-02 | Laura duplica "Fuerza", asignado a Juan del 01/10 al 30/11 | El sistema crea un plan nuevo sin mostrar errores | Se guarda "Fuerza (copia)", de Laura y sin deportistas, y se devuelve su id |
+| TC16-03 | POST /api/planes/{id}/duplicado de "Fuerza", asignado a Juan | El sistema crea la copia sin tocar el original | 201, la copia no tiene deportistas y "Fuerza" sigue asignado a Juan |
+| TC16-04 | "Fuerza", en uso desde el 01/10 | El sistema duplica el plan sin mostrar errores | Se crea la copia aunque el plan ya empezó |
+| TC16-05 | Martín duplica "Fuerza" (de Laura) | El sistema muestra un error "El plan no es tuyo." | 403, no se crea ningún plan y no se publica ningún evento |
+
+**Resultados**
+
+| ID del Caso de Prueba | Resultado Actual | Resultado Esperado | Estado del Caso de Prueba |
+|---|---|---|---|
+| TC16-01 | La copia tiene las mismas rutinas, ejercicios, dosificación e indicaciones | La copia tiene las mismas rutinas, ejercicios, dosificación e indicaciones | Aprobado |
+| TC16-02 | Se guarda "Fuerza (copia)", de Laura y sin deportistas, y se devuelve su id | Se guarda "Fuerza (copia)", de Laura y sin deportistas, y se devuelve su id | Aprobado |
+| TC16-03 | 201, la copia no tiene deportistas y "Fuerza" sigue asignado a Juan | 201, la copia no tiene deportistas y "Fuerza" sigue asignado a Juan | Aprobado |
+| TC16-04 | Se crea la copia aunque el plan ya empezó | Se crea la copia aunque el plan ya empezó | Aprobado |
+| TC16-05 | El sistema muestra el error "El plan no es tuyo." | 403, no se crea ningún plan y no se publica ningún evento | Aprobado |
+
+---
+
 ## Trazabilidad
 
 | ID | Unit/E2E | Archivo | Nombre del test |
@@ -370,3 +418,15 @@ Datos del Paso 10: Juan y Sofía son deportistas, Laura y Martín son entrenador
 | TC13-04 | Unit | src/modules/registro/domain/services/calculadora-progreso.service.spec.ts | si nunca hizo el ejercicio no hay récord ni fechas |
 | TC14-01 | Unit | src/modules/mediciones/application/use-cases/registrar-medicion.use-case.spec.ts | si ya cargó una medición hoy, la reemplaza en lugar de crear otra |
 | TC14-02 | Unit | src/modules/mediciones/application/use-cases/registrar-medicion.use-case.spec.ts | rechaza un peso corporal de 0 y no guarda nada |
+| TC15-01 | Unit | src/modules/planificacion/application/use-cases/modificar-plan.use-case.spec.ts | guarda el plan con el contenido nuevo y devuelve su id |
+| TC15-02 | Unit | src/modules/planificacion/domain/entities/plan-entrenamiento.modificar.spec.ts | modificar no toca las asignaciones |
+| TC15-03 | Unit | src/modules/planificacion/domain/entities/plan-entrenamiento.modificar.spec.ts | E10: no se puede modificar si la vigencia de un deportista empezó antes, y no cambia nada |
+| TC15-04 | E2E | test/modificar-plan.e2e-spec.ts | E10: 422 si un deportista ya empezó la vigencia, y no cambia nada |
+| TC15-05 | E2E | test/modificar-plan.e2e-spec.ts | 403 si el plan es de otro entrenador, y no cambia nada |
+| TC15-06 | Unit | src/modules/planificacion/application/use-cases/modificar-plan.use-case.spec.ts | 404 si el plan no existe |
+| TC15-07 | Unit | src/modules/planificacion/application/use-cases/modificar-plan.use-case.spec.ts | el plan modificado cumple las mismas reglas que al crearlo: rechaza un ejercicio repetido en la rutina (RN15) |
+| TC16-01 | Unit | src/modules/planificacion/domain/factories/plan-entrenamiento.duplicar.spec.ts | la copia tiene las mismas rutinas, ejercicios, dosificación e indicaciones |
+| TC16-02 | Unit | src/modules/planificacion/application/use-cases/duplicar-plan.use-case.spec.ts | E15: guarda un plan nuevo sin deportistas y devuelve su id |
+| TC16-03 | E2E | test/duplicar-plan.e2e-spec.ts | E15: la copia no tiene deportistas y el original sigue asignado a Juan |
+| TC16-04 | Unit | src/modules/planificacion/application/use-cases/duplicar-plan.use-case.spec.ts | se puede duplicar un plan que ya está en uso |
+| TC16-05 | Unit | src/modules/planificacion/application/use-cases/duplicar-plan.use-case.spec.ts | 403 si el plan es de otro entrenador, y no crea nada |
