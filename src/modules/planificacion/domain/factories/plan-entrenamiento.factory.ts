@@ -50,4 +50,36 @@ export class PlanEntrenamientoFactory {
       rutinas,
     );
   }
+
+  // US-10: plan nuevo igual al original (mismas rutinas, ejercicios, dosificación e indicaciones),
+  // sin deportistas asignados. Se arman piezas nuevas: la copia no comparte nada con el original,
+  // así que modificarla después no lo toca. Las reglas (RN10, RN15) se vuelven a verificar al crearla.
+  static duplicar(original: PlanEntrenamiento): PlanEntrenamiento {
+    const rutinas = original.rutinasOrdenadas().map((rutina) =>
+      Rutina.crear(
+        rutina.nombre,
+        rutina
+          .dosificacionesOrdenadas()
+          .map((d) =>
+            Dosificacion.crear(
+              d.ejercicioId,
+              d.orden,
+              d.seriesObjetivo,
+              RangoRepeticiones.crear(
+                d.rangoRepeticiones.minimo,
+                d.rangoRepeticiones.maximo,
+              ),
+              d.rirObjetivo,
+            ),
+          ),
+      ),
+    );
+
+    return PlanEntrenamiento.crear(
+      original.entrenadorId,
+      `${original.nombre} (copia)`,
+      original.indicaciones,
+      rutinas,
+    );
+  }
 }
