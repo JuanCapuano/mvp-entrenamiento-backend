@@ -28,7 +28,17 @@ export interface DatosPlan {
 // Cada pieza valida lo suyo y lanza DomainException.
 export class PlanEntrenamientoFactory {
   static crear(entrenadorId: number, datos: DatosPlan): PlanEntrenamiento {
-    const rutinas = datos.rutinas.map((rutina) =>
+    return PlanEntrenamiento.crear(
+      entrenadorId,
+      datos.nombre,
+      datos.indicaciones ?? null,
+      PlanEntrenamientoFactory.crearRutinas(datos.rutinas),
+    );
+  }
+
+  // US-09: las rutinas nuevas de un plan que se modifica
+  static crearRutinas(datos: DatosRutina[]): Rutina[] {
+    return datos.map((rutina) =>
       Rutina.crear(
         rutina.nombre,
         rutina.dosificaciones.map((d) =>
@@ -41,13 +51,6 @@ export class PlanEntrenamientoFactory {
           ),
         ),
       ),
-    );
-
-    return PlanEntrenamiento.crear(
-      entrenadorId,
-      datos.nombre,
-      datos.indicaciones ?? null,
-      rutinas,
     );
   }
 

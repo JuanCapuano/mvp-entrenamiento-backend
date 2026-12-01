@@ -7,6 +7,7 @@ import { PlanesController } from './application/controllers/planes.controller';
 import { PlanesQueryService } from './application/queries/planes.query-service';
 import { AsignarPlanUseCase } from './application/use-cases/asignar-plan.use-case';
 import { CrearPlanUseCase } from './application/use-cases/crear-plan.use-case';
+import { ModificarPlanUseCase } from './application/use-cases/modificar-plan.use-case';
 import { DuplicarPlanUseCase } from './application/use-cases/duplicar-plan.use-case';
 import { UsuarioModule } from '../gestion-usuario/usuario/usuario.module';
 import { Asignacion } from './domain/entities/asignacion.entity';
@@ -37,6 +38,7 @@ import { PlanVigenteController } from './application/controllers/plan-vigente.co
     { provide: IPlanRepositoryToken, useClass: PlanRepository },
     CrearPlanUseCase,
     AsignarPlanUseCase,
+    ModificarPlanUseCase,
     DuplicarPlanUseCase,
     VerificadorSuperposicion,
     PlanesQueryService,

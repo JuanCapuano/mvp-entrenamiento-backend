@@ -35,4 +35,9 @@ export class Asignacion {
     asignacion.vigencia = vigencia;
     return asignacion;
   }
+
+  // RN13: la vigencia ya empezó si arranca hoy o antes
+  yaEmpezo(hoy: string): boolean {
+    return this.vigencia.desde <= hoy;
+  }
 }
