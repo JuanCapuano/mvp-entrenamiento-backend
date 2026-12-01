@@ -39,27 +39,63 @@ export class PlanEntrenamiento {
     indicaciones: string | null,
     rutinas: Rutina[],
   ): PlanEntrenamiento {
+    const plan = new PlanEntrenamiento();
+    plan.entrenadorId = entrenadorId;
+    plan.asignarContenido(nombre, indicaciones, rutinas);
+    plan.asignaciones = [];
+    return plan;
+  }
+
+  // US-09 (RN13): se modifica solo si ningún deportista empezó la vigencia de este plan.
+  // El plan modificado cumple las mismas reglas que al crearlo (RN10, RN15).
+  // Las rutinas se reemplazan enteras, igual que las dosificaciones (se guardan en cascada).
+  modificar(
+    nombre: string,
+    indicaciones: string | null,
+    rutinas: Rutina[],
+    hoy: string,
+  ): void {
+    this.asegurarQueSePuedeModificar(hoy);
+    this.asignarContenido(nombre, indicaciones, rutinas);
+  }
+
+  // RN13: alguna asignación ya empezó (su vigencia arranca hoy o antes)
+  yaEmpezo(hoy: string): boolean {
+    return (this.asignaciones ?? []).some((asignacion) =>
+      asignacion.yaEmpezo(hoy),
+    );
+  }
+
+  asegurarQueSePuedeModificar(hoy: string): void {
+    if (this.yaEmpezo(hoy)) {
+      throw new DomainException('El plan ya empezó; no se puede modificar.');
+    }
+  }
+
+  // Reglas del contenido, compartidas por crear y modificar
+  private asignarContenido(
+    nombre: string,
+    indicaciones: string | null,
+    rutinas: Rutina[],
+  ): void {
     if (!nombre || nombre.trim() === '') {
       throw new DomainException('El plan tiene que tener un nombre.');
     }
     if (rutinas.length === 0) {
       throw new DomainException('El plan tiene que tener al menos una rutina.');
-    }// RN10: máximo 7 rutinas por plan (una por día de la semana)
+    }
+    // RN10: máximo 7 rutinas por plan (una por día de la semana)
     if (rutinas.length > 7) {
       throw new DomainException('El plan puede tener hasta 7 rutinas.');
     }
 
-    const plan = new PlanEntrenamiento();
-    plan.entrenadorId = entrenadorId;
-    plan.nombre = nombre.trim();
-    plan.indicaciones = indicaciones?.trim() ? indicaciones.trim() : null;
+    this.nombre = nombre.trim();
+    this.indicaciones = indicaciones?.trim() ? indicaciones.trim() : null;
     // El orden de las rutinas es el orden en que llegan (1..n); lo decide la raíz
     rutinas.forEach((rutina, indice) => {
       rutina.orden = indice + 1;
     });
-    plan.rutinas = rutinas;
-    plan.asignaciones = [];
-    return plan;
+    this.rutinas = rutinas;
   }
 
   // Siempre en el orden definido, sin depender de cómo las cargue la base
