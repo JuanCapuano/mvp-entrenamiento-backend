@@ -1,4 +1,9 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { IEjercicioRepository } from '../../../catalogo/domain/interfaces/ejercicio.repository-interface';
 import { IEjercicioRepositoryToken } from '../../../catalogo/domain/interfaces/ejercicio.repository-interface';
 import { fechaActual } from '../../../common/helpers/fecha-actual.helper';
@@ -8,7 +13,6 @@ import { IPlanRepositoryToken } from '../../domain/interfaces/plan.repository-in
 import { CrearPlanDto } from '../../dto/crear-plan.dto';
 import { PlanCreadoResponseDto } from '../../dto/plan-response.dto';
 import { PlanMapper } from '../../mappers/plan.mapper';
-import { PlanFinder } from '../share/plan.finder';
 
 // US-09 (CU5): el plan existe y es del entrenador (404/403) → nadie empezó su vigencia (RN13, 422)
 // → la Factory arma las rutinas nuevas (RN10, RN15) → los ejercicios existen (404)
@@ -21,8 +25,6 @@ export class ModificarPlanUseCase {
 
     @Inject(IEjercicioRepositoryToken)
     private readonly ejercicioRepository: IEjercicioRepository,
-
-    private readonly finder: PlanFinder,
   ) {}
 
   async execute(
@@ -30,11 +32,14 @@ export class ModificarPlanUseCase {
     planId: number,
     dto: CrearPlanDto,
   ): Promise<PlanCreadoResponseDto> {
-    // 404 si no existe; 403 si es de otro entrenador (RN13 / RN17)
-    const plan = await this.finder.obtenerDelEntrenadorOrThrow(
-      planId,
-      entrenadorId,
-    );
+    const plan = await this.planRepository.buscarPorId(planId);
+    if (!plan) {
+      throw new NotFoundException('El plan no existe.');
+    }
+    // RN13: solo el entrenador que armó el plan lo puede modificar
+    if (plan.entrenadorId !== entrenadorId) {
+      throw new ForbiddenException('El plan no es tuyo.');
+    }
 
     const hoy = fechaActual(); // la fecha la pone el servidor
     // E10: si el plan ya empezó se avisa eso primero, antes de revisar el contenido nuevo.

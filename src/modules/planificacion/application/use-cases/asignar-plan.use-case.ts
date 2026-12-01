@@ -1,4 +1,9 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DomainException } from '../../../common/exceptions/domain-exceptions';
 import { fechaActual } from '../../../common/helpers/fecha-actual.helper';
@@ -12,7 +17,6 @@ import { Vigencia } from '../../domain/value-objects/vigencia.vo';
 import { AsignarPlanDto } from '../../dto/asignar-plan.dto';
 import { AsignacionResponseDto } from '../../dto/plan-response.dto';
 import { PlanMapper } from '../../mappers/plan.mapper';
-import { PlanFinder } from '../share/plan.finder';
 
 // US-08 (CU4): el plan existe y es del entrenador (404/403) → vigencia válida (RN10) →
 // el deportista está vinculado (RN14) → no se superpone con otras vigencias (RN11)
@@ -29,8 +33,6 @@ export class AsignarPlanUseCase {
     private readonly verificadorSuperposicion: VerificadorSuperposicion,
 
     private readonly eventEmitter: EventEmitter2,
-
-    private readonly finder: PlanFinder,
   ) {}
 
   async execute(
@@ -38,11 +40,14 @@ export class AsignarPlanUseCase {
     planId: number,
     dto: AsignarPlanDto,
   ): Promise<AsignacionResponseDto> {
-    // 404 si no existe; 403 si es de otro entrenador (RN17)
-    const plan = await this.finder.obtenerDelEntrenadorOrThrow(
-      planId,
-      entrenadorId,
-    );
+    const plan = await this.planRepository.buscarPorId(planId);
+    if (!plan) {
+      throw new NotFoundException('El plan no existe.');
+    }
+    // RN17: el plan es de otro entrenador
+    if (plan.entrenadorId !== entrenadorId) {
+      throw new ForbiddenException('El plan no es tuyo.');
+    }
 
     const vigencia = Vigencia.crear(dto.vigencia_desde, dto.vigencia_hasta);
 

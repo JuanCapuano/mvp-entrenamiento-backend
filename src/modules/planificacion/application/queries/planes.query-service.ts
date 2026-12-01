@@ -1,76 +1,100 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { IEjercicioRepository } from '../../../catalogo/domain/interfaces/ejercicio.repository-interface';
-import { IEjercicioRepositoryToken } from '../../../catalogo/domain/interfaces/ejercicio.repository-interface';
-import { fechaActual } from '../../../common/helpers/fecha-actual.helper';
-import type { IUsuarioRepository } from '../../../gestion-usuario/usuario/domain/interfaces/usuario.repository-interface';
-import { IUsuarioRepositoryToken } from '../../../gestion-usuario/usuario/domain/interfaces/usuario.repository-interface';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { In, Repository, LessThanOrEqual, MoreThanOrEqual } from 'typeorm';
+import { Ejercicio } from '../../../catalogo/domain/entities/ejercicio.entity';
 import { PlanEntrenamiento } from '../../domain/entities/plan-entrenamiento.entity';
-import type { IPlanRepository } from '../../domain/interfaces/plan.repository-interface';
-import { IPlanRepositoryToken } from '../../domain/interfaces/plan.repository-interface';
 import {
   PlanDetalleResponseDto,
   PlanResumenResponseDto,
-  PlanVigenteResponseDto,
 } from '../../dto/plan-response.dto';
 import { PlanMapper } from '../../mappers/plan.mapper';
-import { PlanFinder } from '../share/plan.finder';
+import { fechaActual } from '../../../common/helpers/fecha-actual.helper';
+import { Usuario } from '../../../gestion-usuario/usuario/domain/entities/usuario.entity';
+import { PlanVigenteResponseDto } from '../../dto/plan-response.dto';
 
-// QueryService: consultas de solo lectura que devuelven DTOs. No arma la consulta SQL: se la pide
-// a los repositorios por su interfaz (la consulta vive en infraestructura) y convierte con el mapper.
-// Lo que es de otros módulos (nombre del ejercicio, nombre del entrenador) también se pide por la
-// interfaz que exporta cada uno.
+// QueryService: consultas de solo lectura, no pasan por el dominio y devuelven DTOs
 @Injectable()
 export class PlanesQueryService {
   constructor(
-    @Inject(IPlanRepositoryToken)
-    private readonly repository: IPlanRepository,
+    @InjectRepository(PlanEntrenamiento)
+    private readonly repository: Repository<PlanEntrenamiento>,
 
-    private readonly finder: PlanFinder,
+    // Solo lectura de una tabla de otro módulo (catálogo): permitido en un QueryService.
+    // Nunca se escribe en ella.
+    @InjectRepository(Ejercicio)
+    private readonly ejercicios: Repository<Ejercicio>,
 
-    @Inject(IEjercicioRepositoryToken)
-    private readonly ejercicios: IEjercicioRepository,
+    // Solo lectura de una tabla de otro módulo (usuario): permitido en un QueryService
+    @InjectRepository(Usuario)
+    private readonly usuarios: Repository<Usuario>,
 
-    @Inject(IUsuarioRepositoryToken)
-    private readonly usuarios: IUsuarioRepository,
   ) {}
 
   // CU16: solo los planes del entrenador del token
   async listarMisPlanes(
     entrenadorId: number,
   ): Promise<PlanResumenResponseDto[]> {
-    const planes =
-      await this.repository.buscarPlanesDelEntrenador(entrenadorId);
+    const planes = await this.repository.find({
+      where: { entrenadorId },
+      relations: { rutinas: true },
+      order: { id: 'ASC', rutinas: { id: 'ASC' } },
+    });
+
     return planes.map((plan) => PlanMapper.aResumenDto(plan));
   }
 
-  // CU22: 404 si no existe; 403 si es de otro entrenador (RN17). Lo resuelve el finder.
+  // CU22: 404 si no existe; 403 si es de otro entrenador (RN17)
   async buscarDetalle(
     id: number,
     entrenadorId: number,
   ): Promise<PlanDetalleResponseDto> {
-    const plan = await this.finder.obtenerDelEntrenadorOrThrow(
-      id,
-      entrenadorId,
-    );
+    const plan = await this.repository.findOne({
+      where: { id },
+      relations: { rutinas: { dosificaciones: true } },
+      order: { rutinas: { id: 'ASC', dosificaciones: { orden: 'ASC' } } },
+    });
+
+    if (!plan) {
+      throw new NotFoundException('Plan no encontrado.');
+    }
+    if (plan.entrenadorId !== entrenadorId) {
+      throw new ForbiddenException('No tenés permisos para ver este plan.');
+    }
+
     const nombresEjercicios = await this.buscarNombresEjercicios(plan);
 
     return PlanMapper.aDetalleDto(plan, nombresEjercicios);
   }
 
-  // US-13 (CU6): plan vigente del deportista del token, con su vigencia y el nombre del entrenador
-  async buscarPlanVigente(
-    deportistaId: number,
-  ): Promise<PlanVigenteResponseDto> {
-    const plan = await this.repository.buscarPlanVigenteConAsignacion(
-      deportistaId,
-      fechaActual(), // la fecha la pone el servidor
-    );
+    // US13, plan vigente del deportista del token
+  async buscarPlanVigente(deportistaId: number): Promise<PlanVigenteResponseDto> {
+    const hoy = fechaActual();
+
+    const plan = await this.repository.findOne({
+      where: {
+        asignaciones: {
+          deportistaId,
+          vigencia: { desde: LessThanOrEqual(hoy), hasta: MoreThanOrEqual(hoy) },
+        },
+      },
+      relations: { asignaciones: true, rutinas: { dosificaciones: true } },
+      order: { rutinas: { orden: 'ASC', dosificaciones: { orden: 'ASC' } } },
+    });
+
     if (!plan) {
+      // confirmar en el paso 11 si es 404 o 200 vacío, y el mensaje textual
       throw new NotFoundException('No tenés un plan vigente.');
     }
 
     const nombres = await this.buscarNombresEjercicios(plan);
-    const entrenador = await this.usuarios.buscarPorId(plan.entrenadorId);
+    const entrenador = await this.usuarios.findOne({
+      select: { id: true, nombre: true },
+      where: { id: plan.entrenadorId },
+    });
 
     return PlanMapper.aVigenteDto(
       plan,
@@ -89,7 +113,12 @@ export class PlanesQueryService {
         plan.rutinas.flatMap((r) => r.dosificaciones.map((d) => d.ejercicioId)),
       ),
     ];
-    const ejercicios = await this.ejercicios.buscarPorIds(ids);
+    if (ids.length === 0) return new Map();
+
+    const ejercicios = await this.ejercicios.find({
+      select: { id: true, nombre: true },
+      where: { id: In(ids) },
+    });
 
     return new Map(ejercicios.map((e) => [e.id, e.nombre]));
   }

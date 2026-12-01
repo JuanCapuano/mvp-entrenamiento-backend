@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { UsuarioModule } from '../gestion-usuario/usuario/usuario.module';
+import { Usuario } from '../gestion-usuario/usuario/domain/entities/usuario.entity';
 import { MedicionesController } from './application/controllers/mediciones.controller';
 import { MedicionesQueryService } from './application/queries/mediciones.query-service';
 import { RegistrarMedicionUseCase } from './application/use-cases/registrar-medicion.use-case';
@@ -11,8 +11,8 @@ import { MedicionRepository } from './infraestructure/repositories/medicion.repo
 @Module({
   imports: [
     TypeOrmModule.forFeature([MedicionCorporal]),
-    // IUsuarioRepositoryToken: verificar el vínculo entrenador–deportista (MedicionesQueryService)
-    UsuarioModule,
+    // Usuario: solo lectura, para verificar el vínculo entrenador–deportista (MedicionesQueryService)
+    TypeOrmModule.forFeature([Usuario]),
   ],
   controllers: [MedicionesController],
   providers: [

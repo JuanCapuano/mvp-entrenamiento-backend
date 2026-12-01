@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CatalogoModule } from '../catalogo/catalogo.module';
+import { Ejercicio } from '../catalogo/domain/entities/ejercicio.entity';
+import { Usuario } from '../gestion-usuario/usuario/domain/entities/usuario.entity';
 import { PlanesController } from './application/controllers/planes.controller';
 import { PlanesQueryService } from './application/queries/planes.query-service';
 import { AsignarPlanUseCase } from './application/use-cases/asignar-plan.use-case';
@@ -15,7 +17,6 @@ import { IPlanRepositoryToken } from './domain/interfaces/plan.repository-interf
 import { VerificadorSuperposicion } from './domain/services/verificador-superposicion.service';
 import { Dosificacion } from './domain/value-objects/dosificacion.vo';
 import { PlanRepository } from './infraestructure/repositories/plan.repository';
-import { PlanFinder } from './application/share/plan.finder';
 import { PlanVigenteController } from './application/controllers/plan-vigente.controller';
 
 @Module({
@@ -27,10 +28,10 @@ import { PlanVigenteController } from './application/controllers/plan-vigente.co
       Dosificacion,
       Asignacion,
     ]),
-    // IEjercicioRepositoryToken: validar los ejercicios de las dosificaciones y mostrar sus nombres
-    CatalogoModule,
-    // IUsuarioRepositoryToken: verificar el vínculo al asignar (RN14) y el nombre del entrenador
-    UsuarioModule,
+    // Ejercicio: solo lectura, para mostrar el nombre en el detalle del plan (PlanesQueryService)
+    TypeOrmModule.forFeature([Ejercicio, Usuario]),
+    CatalogoModule, // IEjercicioRepositoryToken: validar los ejercicios de las dosificaciones
+    UsuarioModule, // IUsuarioRepositoryToken: verificar el vínculo al asignar (RN14)
   ],
   controllers: [PlanesController, PlanVigenteController],
   providers: [
@@ -41,7 +42,6 @@ import { PlanVigenteController } from './application/controllers/plan-vigente.co
     DuplicarPlanUseCase,
     VerificadorSuperposicion,
     PlanesQueryService,
-    PlanFinder,
   ],
   // Registro usa buscarPlanVigenteDelDeportista y buscarDosificacionesDeRutinaVigente
   exports: [IPlanRepositoryToken],

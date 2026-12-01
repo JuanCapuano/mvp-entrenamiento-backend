@@ -34,29 +34,6 @@ export class PlanRepositoryEnMemoria implements IPlanRepository {
     return this.planes.find((plan) => plan.id === id) ?? null;
   }
 
-  async buscarPlanesDelEntrenador(
-    entrenadorId: number,
-  ): Promise<PlanEntrenamiento[]> {
-    return this.planes.filter((plan) => plan.entrenadorId === entrenadorId);
-  }
-
-  async buscarPlanVigenteConAsignacion(
-    deportistaId: number,
-    fecha: string,
-  ): Promise<PlanEntrenamiento | null> {
-    for (const plan of this.planes) {
-      const vigente = (plan.asignaciones ?? []).find(
-        (a) => a.deportistaId === deportistaId && a.vigencia.contiene(fecha),
-      );
-      if (vigente) {
-        return Object.assign(Object.create(plan), {
-          asignaciones: [vigente],
-        }) as PlanEntrenamiento;
-      }
-    }
-    return null;
-  }
-
   async buscarPlanVigenteDelDeportista(deportistaId: number, fecha: string) {
     return this.asignacionVigente(deportistaId, fecha)?.plan ?? null;
   }

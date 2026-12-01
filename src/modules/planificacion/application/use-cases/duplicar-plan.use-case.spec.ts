@@ -2,7 +2,6 @@ import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PlanRepositoryEnMemoria } from '../../../../../test/repositorios-en-memoria/plan.repository-en-memoria';
 import { PlanCreado } from '../../domain/events/plan-creado.event';
-import { PlanFinder } from '../share/plan.finder';
 import { PlanEntrenamientoFactory } from '../../domain/factories/plan-entrenamiento.factory';
 import { Vigencia } from '../../domain/value-objects/vigencia.vo';
 import { DuplicarPlanUseCase } from './duplicar-plan.use-case';
@@ -24,7 +23,6 @@ describe('DuplicarPlanUseCase (US-10)', () => {
     useCase = new DuplicarPlanUseCase(
       planes,
       eventEmitter as unknown as EventEmitter2,
-      new PlanFinder(planes),
     );
 
     const fuerza = PlanEntrenamientoFactory.crear(LAURA_ID, {
