@@ -4,8 +4,8 @@ NestJS 12 + TypeORM + MySQL. Gestor de paquetes: **yarn**. Código, nombres y co
 
 ## Antes de implementar una US
 
-1. Leé la US y sus criterios en `Analisis/Proyecto 3 - Informe Documentación Grupo 7.md`. Ahí están:
-   - las reglas de negocio (Paso 8, RN1…RN19);
+1. Leé la US y sus criterios en `análisis/Proyecto 3 - Informe Documentación Grupo 7 - Final.md`. Ahí están:
+   - las reglas de negocio (Paso 8, RN1…RN20);
    - el contrato exacto de cada endpoint: rutas, JSON de entrada y salida, y códigos de error (Paso 11);
    - los escenarios con datos y **los mensajes de error textuales** (Paso 10).
 2. Ubicá en este archivo el módulo y las piezas que tocás. No inventes piezas nuevas si ya hay una prevista.
@@ -250,7 +250,7 @@ Archivos en `kebab-case` con sufijo; clases en `PascalCase`. Entidades en singul
 ## Módulos
 
 ### `registro` (core) — sesiones, series, récord, progreso
-- Agregado: `SesionEntrenamiento` (raíz: `registrarSerie`, `corregirSerie`; RN2, RN7, RN8) → `Serie` (interna; identidad = ejercicioId + número).
+- Agregado: `SesionEntrenamiento` (raíz: `registrarSerie`, `corregirSerie`; RN2, RN7, RN8, RN20) → `Serie` (interna; identidad = ejercicioId + número).
 - VOs: `Peso` (≥ 0, hasta 2 decimales; RN5), `Repeticiones` (> 0; RN4), `RIR` (≥ 0; RN6).
 - Factory: `SesionEntrenamientoFactory`, crea la sesión con la primera serie y la fecha de hoy (RN2, RN12).
 - Services de dominio: `DetectorRecordPersonal` (RN9), `CalculadoraProgreso` (peso máx., 1RM Epley, volumen; RN16), `CalculadoraCumplimiento` (registradas ÷ objetivo, con tope 100 % por ejercicio).
