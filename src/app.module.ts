@@ -30,7 +30,8 @@ import { EventosModule } from './modules/common/eventos/eventos.module';
       entities: [__dirname + '/**/*.entity{.ts,.js}'],
       // Dosificacion es un VO (dosificacion.vo.ts) guardado en su tabla: no lo encuentra el glob de arriba
       autoLoadEntities: true,
-      synchronize: true, // Nunca usar en producción, solo para desarrollo
+      // El esquema ya no se crea desde las entidades: todo cambio va con una migración
+      synchronize: false,
       ssl: process.env.DB_SSL === 'true',
     }),
     AuthModule,
